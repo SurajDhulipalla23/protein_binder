@@ -45,6 +45,16 @@ jobs:
       - name: Filter fixtures
         run: uv run pytest tests/test_filters.py -v
 
+      # The real target is fetched from RCSB rather than committed, so this is
+      # the check that the recorded checksums and the hotspot derivation still
+      # agree with what RCSB serves. It needs the network; if RCSB is
+      # unreachable the step is skipped rather than failing the build, because
+      # that is their outage and not this repository's regression.
+      - name: Real target reproduces from RCSB
+        id: fetch_target
+        continue-on-error: true
+        run: uv run python scripts/fetch_target.py
+
       - name: Tests
         run: uv run pytest --cov --cov-report=term-missing
 
@@ -75,16 +85,6 @@ jobs:
           server = build_server('configs/simulated.yaml', runs_dir='ci-runs-mcp')
           print('MCP server built:', server.name)
           "
-
-      # The real target is fetched from RCSB rather than committed, so this is
-      # the check that the recorded checksums and the hotspot derivation still
-      # agree with what RCSB serves. It needs the network; if RCSB is
-      # unreachable the step is skipped rather than failing the build, because
-      # that is their outage and not this repository's regression.
-      - name: Real target reproduces from RCSB
-        id: fetch_target
-        continue-on-error: true
-        run: uv run python scripts/fetch_target.py
 
       - name: Real target checks
         if: steps.fetch_target.outcome == 'success'
