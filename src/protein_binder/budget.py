@@ -44,6 +44,16 @@ class CostModel:
     seconds_per_fold: float = 32.0
     seconds_per_affinity: float = 18.0
     measured: bool = False
+    """Accounting mode: charge the budget from the wall clock, not this model.
+
+    Distinct from :attr:`calibrated`. ``measured`` is about *how a run charges
+    the ledger*; ``calibrated`` is about *where the numbers below came from*.
+    A subprocess run sets ``measured: true`` and still has uncalibrated figures
+    until someone times a round, which is exactly the state that produced the
+    line "Cost model: measured - assumed order-of-magnitude figures".
+    """
+    calibrated: bool = False
+    """True only once these per-unit figures come from a timed run."""
     source: str = "assumed order-of-magnitude figures, not measured"
 
     def estimate(self, stage: Stage, units: int) -> float:
@@ -62,6 +72,7 @@ class CostModel:
             "seconds_per_fold": self.seconds_per_fold,
             "seconds_per_affinity": self.seconds_per_affinity,
             "measured": self.measured,
+            "calibrated": self.calibrated,
             "source": self.source,
         }
 

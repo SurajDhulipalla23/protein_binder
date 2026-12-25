@@ -69,14 +69,20 @@ src/protein_binder/
     simulated.py       deterministic simulator — no GPU, no weights
     subprocess_backend.py  RFdiffusion / ProteinMPNN / Boltz-2 / ESMFold wrappers
 
-configs/               run configurations (simulated demo, real-target template)
+configs/
+  simulated.yaml       runs out of the box, no GPU, invented scores
+  nipah_g.yaml         the real target, full 413-residue domain
+  nipah_g_cropped.yaml the real target cropped to the epitope — run this one
+data/                  prepared structures (regenerable) + hotspot provenance
 docs/
+  target.md            why this target, what the crop costs, what is unverified
   report.md            the write-up; results sections empty until real runs exist
   thresholds.md        what has to be confirmed for every published threshold
   retrospective.md     how the check against measured binding works, and its gap
 results/
   simulated-demo/      nine committed runs on the simulated backend, as data
 scripts/
+  fetch_target.py      downloads 2VSM, verifies it, derives the hotspots
   make_fixtures.py     regenerates the committed structure fixtures
   esmfold_score.py     ESMFold cross-check scorer, run in its own environment
 ```
@@ -144,31 +150,49 @@ quality, an epitope ceiling that resampling cannot lift, and confidence metrics
 that improve while the interface does not — because an agent loop tested
 against uniform noise would demonstrate nothing. But no number it produces is a
 prediction about any protein. Real runs need
-`configs/real_target.yaml`, the subprocess backend, and the tools installed.
+[`configs/nipah_g_cropped.yaml`](configs/nipah_g_cropped.yaml), the subprocess
+backend, and the tools installed.
 
-## Running against the real tools
+## The real target
 
-1. Check out [RFdiffusion](https://github.com/RosettaCommons/RFdiffusion) and
-   [ProteinMPNN](https://github.com/dauparas/ProteinMPNN), and install
-   [Boltz-2](https://github.com/jwohlwend/boltz) in its own environment.
-2. Download the target structure and a reference complex containing a known
-   binder.
-3. Define the hotspots by contact distance, not by eye:
+Nipah virus glycoprotein G, from PDB 2VSM, with hotspots derived from its
+ephrin-B2 interface. [docs/target.md](docs/target.md) covers why this target,
+what the crop costs, and what is still unverified; the short version:
 
 ```bash
-.venv/bin/pbd hotspots --complex data/reference_complex.pdb --target-chain A --binder-chain B --cutoff 5.0
+python scripts/fetch_target.py                              # fetch, verify, derive
+.venv/bin/pbd check --config configs/nipah_g_cropped.yaml    # are the tools here?
+.venv/bin/pbd preflight --config configs/nipah_g_cropped.yaml # what does the budget buy?
 ```
 
-4. Paste the emitted `hotspots:` block into `configs/real_target.yaml` and
-   commit the JSON definition alongside it, so the choice is reproducible.
-5. Fix the per-arm budget in GPU-seconds *before* the first run and hold it
-   across all three arms.
+`fetch_target.py` downloads 2VSM, verifies three checksums, strips solvent and
+glycans, and re-derives the hotspots — exiting non-zero if they stop matching
+the committed config. The structures are not committed; the checksums and the
+provenance record in `data/nipah_g_hotspots.json` are, which is enough to
+reproduce them byte for byte.
+
+The derived hotspots are **Y389, Q490, W504, Q530, Q559, Y581**, which are the
+residues published descriptions of this interface centre on. The derivation saw
+only atom counts, so that agreement is a check on it rather than an input.
+
+**Run the cropped config, not the full domain.** `pbd preflight` on the full
+413-residue target reports ~7 expected passing designs per arm across the whole
+six-GPU-hour budget — smaller than the seed-to-seed spread, so a run at that
+size cannot separate the arms from noise whatever it returns. Cropping the
+target to 12 Å around the hotspots brings it to ~406 designs and ~27 passes.
+What that approximation costs is in [docs/target.md](docs/target.md); it is not
+nothing.
+
+Then install the tools: [RFdiffusion](https://github.com/RosettaCommons/RFdiffusion),
+[ProteinMPNN](https://github.com/dauparas/ProteinMPNN), and
+[Boltz-2](https://github.com/jwohlwend/boltz) in its own environment.
 
 The week-1 gate from SPEC.md applies: reproduce one design round by hand before
 writing or trusting anything above it. An agent on top of a broken pipeline
 measures nothing. The subprocess wrappers build the documented command lines
 but are not exercised by CI, which cannot run GPU tools — treat the first real
-round as a test of the wrappers, not just of the pipeline.
+round as a test of the wrappers, not just of the pipeline. `pbd check` only
+confirms that files exist; it says so itself.
 
 ## Open items before any of this is published
 
@@ -178,9 +202,18 @@ These are tracked honestly rather than quietly:
   carries `verified: False` and was taken from reported values, not from the
   primary text. `pbd analyze` prints a warning while that is true. See
   [docs/thresholds.md](docs/thresholds.md).
-- **The target is not settled.** It needs published per-design experimental
-  data, a crystal structure with a known binder, and a surface small enough for
-  a mini-binder. `configs/real_target.yaml` is a template, not a decision.
+- **Nothing has been run against the real tools.** The target is settled and
+  prepared, but no RFdiffusion, ProteinMPNN or Boltz-2 call has executed against
+  it. Every number in this repository comes from the simulator.
+- **The cost model is estimated, not measured.** Both real configs carry
+  `cost_model.calibrated: false`, and `pbd preflight` repeats it on every run.
+  The round counts above move if the real timings differ, which is what the
+  week-1 gate is for.
+- **The retrospective's ground truth is a fitted proxy.** NiV-G is a tetramer,
+  and the released affinities come from a standardised 1:1 fit over curves that
+  do not follow 1:1 kinetics. Source counts also disagree with each other, and
+  the validated construct (residues 71–602) is wider than the structure
+  (188–602). [docs/target.md](docs/target.md) sets out all four limits.
 - **Affinity prediction is not wired up for protein binders.** Boltz-2's
   affinity head targets protein–ligand complexes. `score_affinity` refuses
   rather than returning a plausible-looking number for a question the model was

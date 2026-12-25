@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from protein_binder.structure import (
+    Atom,
     contact_residues,
     interface_pae,
     kabsch_rmsd,
@@ -139,3 +140,59 @@ def test_reading_a_file_with_no_atoms_fails_loudly(tmp_path):
 def test_requesting_a_missing_chain_fails_loudly(synthetic_target):
     with pytest.raises(ValueError, match="no CA atoms found for chain Z"):
         read_pdb(synthetic_target).ca_coords("Z")
+
+
+def _complex_with_bridging_water(path):
+    """Two CA atoms 6 A apart with a water sitting between them, in chain A.
+
+    This is the shape of a real crystal structure: 2VSM assigns 500 waters and
+    42 glycans to chain A, and some of them sit in the ephrin-B2 interface.
+    """
+    lines = [
+        "ATOM      1  CA  ALA A  10       0.000   0.000   0.000  1.00 20.00           C",
+        "ATOM      2  CA  GLY B  20       6.000   0.000   0.000  1.00 20.00           C",
+        # Within 5 A of the chain B atom, and assigned to chain A.
+        "HETATM    3  O   HOH A 500       3.000   0.000   0.000  1.00 20.00           O",
+        # A glycan on chain A, likewise inside the cutoff.
+        "HETATM    4  C1  NAG A 601       2.500   0.000   0.000  1.00 20.00           C",
+        "END",
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_solvent_and_glycans_are_not_interface_residues(tmp_path):
+    structure = read_pdb(_complex_with_bridging_water(tmp_path / "bridged.pdb"))
+    contacts = contact_residues(structure, chain="A", partner_chain="B", cutoff=5.0)
+    assert contacts == ()  # the real residue A10 is 6 A away, so nothing qualifies
+    assert "A500" not in contacts
+    assert "A601" not in contacts
+
+
+def test_the_polymer_filter_can_be_turned_off_and_then_waters_appear(tmp_path):
+    """Proves the filter is what excludes them, not the geometry."""
+    structure = read_pdb(_complex_with_bridging_water(tmp_path / "bridged.pdb"))
+    contacts = contact_residues(
+        structure, chain="A", partner_chain="B", cutoff=5.0, polymer_only=False
+    )
+    assert "A500" in contacts
+    assert "A601" in contacts
+
+
+def test_a_solvent_only_chain_says_so_instead_of_not_found(tmp_path):
+    path = tmp_path / "solvent.pdb"
+    path.write_text(
+        "ATOM      1  CA  ALA A  10       0.000   0.000   0.000  1.00 20.00           C\n"
+        "HETATM    2  O   HOH W 500       3.000   0.000   0.000  1.00 20.00           O\n",
+        encoding="utf-8",
+    )
+    structure = read_pdb(path)
+    with pytest.raises(ValueError, match="no amino-acid residues"):
+        contact_residues(structure, chain="A", partner_chain="W")
+
+
+def test_is_polymer_distinguishes_modified_residues_from_ligands():
+    # MSE is selenomethionine, a real residue that appears as HETATM.
+    assert Atom("A", 1, " ", "MSE", "CA", "C", (0.0, 0.0, 0.0)).is_polymer
+    assert not Atom("A", 2, " ", "NAG", "C1", "C", (0.0, 0.0, 0.0)).is_polymer
+    assert not Atom("A", 3, " ", "HOH", "O", "O", (0.0, 0.0, 0.0)).is_polymer

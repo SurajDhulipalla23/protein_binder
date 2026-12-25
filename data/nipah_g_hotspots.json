@@ -1,0 +1,18 @@
+{
+  "residues": [
+    "A389",
+    "A490",
+    "A504",
+    "A530",
+    "A559",
+    "A581"
+  ],
+  "reference_complex": "/Users/surajdhulipalla/protein_binder/data/nipah_g_reference_complex.pdb",
+  "reference_sha256": "c1791f003544c1cc5a2d952e31b1d0511c62cb7ed06efce321dffc00a355baca",
+  "target_chain": "A",
+  "binder_chain": "B",
+  "cutoff_angstrom": 5.0,
+  "heavy_atoms_only": true,
+  "n_contacts_found": 35,
+  "selected": "6 most buried of 35 contacts, ranked by binder heavy atoms within 5.0 A (A389=69, A490=52, A504=66, A530=56, A559=53, A581=47)"
+}

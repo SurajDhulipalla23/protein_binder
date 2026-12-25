@@ -75,3 +75,55 @@ jobs:
           server = build_server('configs/simulated.yaml', runs_dir='ci-runs-mcp')
           print('MCP server built:', server.name)
           "
+
+      # The real target is fetched from RCSB rather than committed, so this is
+      # the check that the recorded checksums and the hotspot derivation still
+      # agree with what RCSB serves. It needs the network; if RCSB is
+      # unreachable the step is skipped rather than failing the build, because
+      # that is their outage and not this repository's regression.
+      - name: Real target reproduces from RCSB
+        id: fetch_target
+        continue-on-error: true
+        run: uv run python scripts/fetch_target.py
+
+      - name: Real target checks
+        if: steps.fetch_target.outcome == 'success'
+        run: |
+          # data/ is gitignored, so a changed structure shows up as a checksum
+          # failure inside the script above, not as a diff here.
+          #
+          # `pbd check` is expected to FAIL on a CI runner, which has no GPU
+          # tools. What must hold is that it fails for that reason and no
+          # other: the prepared structures are present, and the design tools
+          # are the only thing missing.
+          uv run pbd check --config configs/nipah_g_cropped.yaml \
+            --json readiness.json || true
+          uv run python -c "
+          import json, sys
+          report = json.load(open('readiness.json'))
+          checks = {c['name']: c for c in report['checks']}
+          for name in ('target structure', 'reference complex'):
+              assert checks[name]['ok'], f'{name}: {checks[name][\"detail\"]}'
+          failed = sorted(n for n, c in checks.items() if not c['ok'] and c['fatal'])
+          expected = ['ProteinMPNN install', 'RFdiffusion install', 'boltz executable']
+          assert failed == expected, f'unexpected failures: {failed}'
+          print('readiness fails only on the absent GPU tools, as expected')
+          "
+          uv run pbd preflight --config configs/nipah_g.yaml --json full.json
+          uv run pbd preflight --config configs/nipah_g_cropped.yaml --json cropped.json
+          # The reason the cropped config exists: the full domain is
+          # underpowered and the crop is not.
+          uv run python -c "
+          import json
+          full = json.load(open('full.json'))
+          cropped = json.load(open('cropped.json'))
+          assert any('plumbing test' in w for w in full['warnings'])
+          assert not any('plumbing test' in w for w in cropped['warnings'])
+          print('full:', full['designs_in_budget'], 'cropped:', cropped['designs_in_budget'])
+          "
+
+      - name: Warn if the target could not be fetched
+        if: steps.fetch_target.outcome != 'success'
+        run: |
+          echo "::warning::Could not fetch 2VSM from RCSB; the real-target"\
+               " checksum and hotspot derivation were not verified in this run."

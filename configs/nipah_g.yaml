@@ -1,0 +1,98 @@
+# Nipah virus glycoprotein G (NiV-G) — the settled target.
+#
+# Chosen because it is the one candidate that satisfies all three of SPEC.md's
+# requirements at once:
+#   - Published per-design experimental data. Adaptyv Bio's Nipah competition
+#     released measurements for ~1,200 designs on 2026-01-21, which is the
+#     retrospective set `pbd retrospective` consumes.
+#   - A crystal structure with a known binder. PDB 2VSM, 1.80 A, is the NiV-G
+#     beta-propeller (chain A, residues 188-602) bound to its natural receptor
+#     ephrin-B2 (chain B, residues 28-165). The receptor marks the epitope with
+#     a measured interface, so hotspots are derived, not guessed.
+#   - A surface a mini-binder can plausibly cover: the ephrin-B2 interface is
+#     35 residues, and its buried core is six.
+#
+# Run `python scripts/fetch_target.py` before the first run. It downloads 2VSM,
+# verifies three checksums, strips solvent and glycans, and re-derives the
+# hotspots below. It exits non-zero if they no longer match.
+#
+# DO NOT RUN THIS ONE FIRST. `pbd preflight` on it reports ~7 expected passing
+# designs per arm across the whole budget, which is inside the seed-to-seed
+# spread, so an arm difference would not be separable from noise. Use
+# configs/nipah_g_cropped.yaml for the comparison, and keep this one as the
+# full-domain reference: the definition of the target, and the structure to
+# re-score surviving designs against. See docs/target.md.
+
+target:
+  name: nipah-g-2vsm
+  pdb_path: ../data/nipah_g_target.pdb
+  target_chain: A
+  reference_complex: ../data/nipah_g_reference_complex.pdb
+  reference_binder_chain: B
+  # Derived by `pbd hotspots` from nipah_g_reference_complex.pdb
+  # (sha256 c1791f003544): residues of target chain A within 5.0 A of binder
+  # chain B; 6 most buried of 35 contacts, ranked by binder heavy atoms within
+  # 5.0 A (A389=69, A490=52, A504=66, A530=56, A559=53, A581=47).
+  #
+  # These are Y389, Q490, W504, Q530, Q559 and Y581 — the residues published
+  # descriptions of the NiV-G/ephrin-B2 interface centre on. That agreement is
+  # a check on the derivation, not an input to it: the ranking saw only atom
+  # counts. Full provenance in data/nipah_g_hotspots.json.
+  hotspots: ["A389", "A490", "A504", "A530", "A559", "A581"]
+
+# Six GPU-hours per arm; nine runs is 54 GPU-hours plus overhead. Do not change
+# between arms — the matched budget is the whole comparison.
+budget_seconds: 21600
+
+threshold_set: default
+
+# Sized against the cost model below so the agent gets rounds to adapt over.
+# See docs/target.md: at this target size there is a real tension between
+# enough rounds to adapt and enough designs per round to measure a pass rate,
+# and this setting resolves it towards rounds. Check it with `pbd preflight`
+# before spending anything.
+round_defaults:
+  n_backbones: 4
+  seqs_per_backbone: 4
+  length_min: 55
+  length_max: 95
+  temperature: 0.1
+  score_affinity: false
+
+agent:
+  policy: heuristic
+  max_rounds: 12
+  allow_hotspot_changes: true
+
+backend:
+  kind: subprocess
+  rfdiffusion_dir: ../third_party/RFdiffusion
+  proteinmpnn_dir: ../third_party/ProteinMPNN
+  folding_model: boltz2
+  boltz_executable: boltz
+  device: cuda
+  extra_args: {}
+
+# ESTIMATES, NOT MEASUREMENTS. These are order-of-magnitude figures for a
+# ~500-residue complex (413-residue target plus a 55-95 residue binder) on one
+# A100, and they are roughly 4x the simulated backend's defaults because that
+# complex is roughly 4x the size the defaults assumed. The subprocess backend
+# charges the budget from the wall clock, so these are used only for
+# `pbd preflight`. Replace them with the week-1 measurement and say in
+# docs/target.md that you did.
+cost_model:
+  seconds_per_backbone: 180.0
+  seconds_per_sequence: 1.5
+  seconds_per_fold: 150.0
+  seconds_per_affinity: 18.0
+  measured: true
+  calibrated: false
+
+diversity_rmsd_cutoff: 3.0
+runs_dir: runs
+
+notes: >
+  Target settled 2026-12-24 on PDB 2VSM with hotspots derived from the
+  ephrin-B2 interface. Not yet run: the cost model is estimated, the filter
+  thresholds are still unverified against their primary sources, and no
+  subprocess backend call has been executed against this config.

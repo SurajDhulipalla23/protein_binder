@@ -201,9 +201,26 @@ purified or measured by this project. A reviewer at a design company will test
 for that distinction early, and claiming more than the evidence supports costs
 more than the project gains.
 
-**One target, one epitope.** The three arms share a single target, so nothing
-here speaks to whether an agent's advantage generalises across epitopes. This is
-the limitation most likely to be mistaken for a result.
+**One target, one epitope.** The three arms share a single target — Nipah virus
+glycoprotein G, PDB 2VSM, hotspots derived from its ephrin-B2 interface — so
+nothing here speaks to whether an agent's advantage generalises across epitopes.
+This is the limitation most likely to be mistaken for a result.
+
+**The target is cropped.** The comparison runs against the 157 residues within
+12 Å of a hotspot, not the full 413-residue domain, because the full domain buys
+only about seven expected passing designs per arm in six GPU-hours — less than
+the seed spread below. All three arms get the identical cropped target, so the
+comparison between them stays valid, but the cropped fragment is not a protein
+that folds on its own and the target-side confidence numbers should not be read
+as if it were. Surviving designs have to be re-scored against the full domain,
+and those are different numbers. See docs/target.md.
+
+**The retrospective's ground truth is a fitted proxy.** NiV-G is a tetramer; the
+released affinities come from a standardised 1:1 fit over curves that the
+data's own publishers say do not follow 1:1 kinetics. The validated construct is
+also wider than the structure (residues 71–602 against 188–602), so designs
+aimed at the N-terminal stalk are not comparable to anything this pipeline
+produces. Any enrichment figure inherits both problems.
 
 **Seed noise is large.** On the simulated demo, the fixed arm produced 19, 0 and
 8 passing designs across three seeds of an identical configuration. Three seeds

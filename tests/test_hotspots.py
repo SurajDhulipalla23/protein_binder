@@ -12,6 +12,7 @@ import json
 import pytest
 
 from protein_binder.hotspots import define_hotspots, parse_residue_key, write_definition
+from protein_binder.structure import contact_counts, read_pdb
 
 
 def test_hotspots_come_from_contacts_and_record_their_provenance(synthetic_complex):
@@ -36,8 +37,34 @@ def test_truncation_is_recorded_rather_than_silent(synthetic_complex):
         synthetic_complex, target_chain="A", binder_chain="B", cutoff=8.0, max_residues=3
     )
     assert len(definition.residues) == 3
-    assert "first 3 of" in definition.selected
+    assert "most buried of" in definition.selected
     assert definition.n_contacts_found > 3
+    # The per-residue burial counts are recorded, so the ranking is auditable.
+    assert all(f"{residue}=" in definition.selected for residue in definition.residues)
+
+
+def test_truncation_keeps_the_buried_core_not_the_lowest_residue_numbers(synthetic_complex):
+    """The whole reason the selection rule is burial-ranked.
+
+    Taking the lowest-numbered contacts picks whichever end of the chain the
+    interface starts at. On NiV-G that was A238-A242 — the rim — where ranking
+    by burial recovers Y389/W504/Q530, the residues published descriptions of
+    the ephrin-B2 interface centre on.
+    """
+    structure = read_pdb(synthetic_complex)
+    counts = contact_counts(structure, chain="A", partner_chain="B", cutoff=8.0)
+    definition = define_hotspots(
+        synthetic_complex, target_chain="A", binder_chain="B", cutoff=8.0, max_residues=3
+    )
+    chosen = set(definition.residues)
+    best_possible = {key for key, _ in sorted(counts.items(), key=lambda kv: -kv[1])[:3]}
+    assert chosen == best_possible
+
+    all_contacts = sorted(counts, key=lambda k: int(k[1:]))
+    if set(all_contacts[:3]) != best_possible:
+        # The two rules genuinely disagree on this fixture, which is the case
+        # worth pinning: the new rule must not be the old one in disguise.
+        assert chosen != set(all_contacts[:3])
 
 
 def test_the_definition_is_deterministic(synthetic_complex):

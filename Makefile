@@ -1,4 +1,4 @@
-.PHONY: help install lint fmt test cov demo analyze taxonomy fixtures clean
+.PHONY: help install lint fmt test cov demo analyze taxonomy fixtures target check clean
 
 VENV ?= .venv
 PY   ?= $(VENV)/bin/python
@@ -40,6 +40,16 @@ taxonomy: ## Classify the decision logs in $(RUNS)
 fixtures: ## Regenerate the committed structure fixtures
 	$(PY) scripts/make_fixtures.py
 
+target: ## Fetch and prepare the real target (2VSM), re-deriving the hotspots
+	$(PY) scripts/fetch_target.py
+
+CONFIG ?= configs/nipah_g_cropped.yaml
+
+check: ## Readiness and budget pre-flight for $(CONFIG)
+	-$(PBD) check --config $(CONFIG)
+	$(PBD) preflight --config $(CONFIG)
+
 clean: ## Remove local run output and caches
 	rm -rf $(RUNS) ci-runs ci-runs-mcp counterfactuals .pytest_cache .ruff_cache .coverage
+	rm -f readiness.json full.json cropped.json
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

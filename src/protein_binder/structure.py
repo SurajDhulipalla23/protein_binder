@@ -58,6 +58,18 @@ class Atom:
         """``<chain><resi><icode>``, the token used for hotspots."""
         return f"{self.chain}{self.resi}{self.icode.strip()}"
 
+    @property
+    def is_polymer(self) -> bool:
+        """True for an amino-acid residue, false for solvent, ions and ligands.
+
+        Crystal structures assign waters, glycans and buffer components to the
+        polymer chain they sit nearest, so ``chain == "A"`` is not the same
+        question as "part of the protein". Interface work has to ask the second
+        one: a water bridging two chains is within contact distance of both and
+        would otherwise be reported as an interface residue.
+        """
+        return self.resname in THREE_TO_ONE
+
 
 @dataclass(frozen=True)
 class Structure:
@@ -226,6 +238,42 @@ def interface_pae(
     return float((block_a.sum() + block_b.sum()) / (block_a.size + block_b.size))
 
 
+def contact_counts(
+    structure: Structure,
+    *,
+    chain: str,
+    partner_chain: str,
+    cutoff: float = 5.0,
+    heavy_only: bool = True,
+    polymer_only: bool = True,
+) -> dict[str, int]:
+    """Per-residue count of partner atoms within ``cutoff``.
+
+    A cheap stand-in for buried surface area, used to rank interface residues
+    when a crystal interface has more contacts than RFdiffusion should be given
+    hotspots. A residue reaching deep into the partner has many partner atoms
+    nearby; one clipping the rim of the epitope has one or two. Ranking by this
+    picks the core of the interface, where taking the lowest residue numbers
+    picks whichever end of the chain happens to come first.
+
+    Not an SASA calculation, and not a substitute for one — it needs no
+    dependency and the ranking it produces is recorded alongside the result.
+    """
+    own, distances = _interface_distances(
+        structure,
+        chain=chain,
+        partner_chain=partner_chain,
+        heavy_only=heavy_only,
+        polymer_only=polymer_only,
+    )
+    per_atom = (distances <= cutoff).sum(axis=1)
+    counts: dict[str, int] = {}
+    for atom, n_near in zip(own, per_atom, strict=True):
+        if n_near:
+            counts[atom.residue_key] = counts.get(atom.residue_key, 0) + int(n_near)
+    return counts
+
+
 def contact_residues(
     structure: Structure,
     *,
@@ -233,26 +281,68 @@ def contact_residues(
     partner_chain: str,
     cutoff: float = 5.0,
     heavy_only: bool = True,
+    polymer_only: bool = True,
 ) -> tuple[str, ...]:
     """Residues of ``chain`` with any atom within ``cutoff`` of ``partner_chain``.
 
     This is how hotspots are defined — by distance to a known binder's contacts
     rather than by eye, so the choice is reproducible and recorded.
+
+    ``polymer_only`` drops solvent, ions, glycans and other heteroatoms from
+    both chains, and defaults to true because a real crystal structure puts
+    them *inside* the polymer chains. 2VSM, for instance, assigns 500 waters
+    and 42 N-acetylglucosamines to chain A; several sit in the interface, and
+    without this filter they are returned as interface residues of the target.
     """
+    own, distances = _interface_distances(
+        structure,
+        chain=chain,
+        partner_chain=partner_chain,
+        heavy_only=heavy_only,
+        polymer_only=polymer_only,
+    )
+    close = distances.min(axis=1) <= cutoff
+    keys: list[str] = []
+    for atom, is_close in zip(own, close, strict=True):
+        if is_close and atom.residue_key not in keys:
+            keys.append(atom.residue_key)
+    return tuple(keys)
+
+
+def _interface_distances(
+    structure: Structure,
+    *,
+    chain: str,
+    partner_chain: str,
+    heavy_only: bool,
+    polymer_only: bool,
+) -> tuple[list[Atom], np.ndarray]:
+    """``chain``'s selected atoms and their ``(n_own, n_partner)`` distance matrix."""
 
     def atoms_of(name: str) -> list[Atom]:
         return [
-            a for a in structure.atoms if a.chain == name and (not heavy_only or a.element != "H")
+            a
+            for a in structure.atoms
+            if a.chain == name
+            and (not heavy_only or a.element != "H")
+            and (not polymer_only or a.is_polymer)
         ]
 
     own = atoms_of(chain)
     other = atoms_of(partner_chain)
-    if not own:
-        raise ValueError(f"chain {chain!r} not found in {structure.path or '<structure>'}")
-    if not other:
-        raise ValueError(
-            f"partner chain {partner_chain!r} not found in {structure.path or '<structure>'}"
-        )
+    for label, name, selected in (("chain", chain, own), ("partner chain", partner_chain, other)):
+        if selected:
+            continue
+        present = [a for a in structure.atoms if a.chain == name]
+        where = structure.path or "<structure>"
+        if present and polymer_only:
+            kinds = sorted({a.resname for a in present})
+            raise ValueError(
+                f"{label} {name!r} in {where} has no amino-acid residues, only "
+                f"{kinds[:6]}. It is a solvent or ligand chain, not a protein chain — "
+                "check the chain id against the file's COMPND records."
+            )
+        raise ValueError(f"{label} {name!r} not found in {where}")
 
     own_xyz = np.asarray([a.xyz for a in own], dtype=float)
     other_xyz = np.asarray([a.xyz for a in other], dtype=float)
@@ -260,13 +350,7 @@ def contact_residues(
     # residues, so the dense matrix is cheap and keeps the code obvious.
     deltas = own_xyz[:, None, :] - other_xyz[None, :, :]
     distances = np.sqrt((deltas**2).sum(axis=-1))
-    close = distances.min(axis=1) <= cutoff
-
-    keys: list[str] = []
-    for atom, is_close in zip(own, close, strict=True):
-        if is_close and atom.residue_key not in keys:
-            keys.append(atom.residue_key)
-    return tuple(keys)
+    return own, distances
 
 
 def rmsd_matrix(coord_sets: Mapping[str, np.ndarray]) -> tuple[tuple[str, ...], np.ndarray]:

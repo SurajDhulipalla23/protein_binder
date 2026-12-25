@@ -1,0 +1,104 @@
+# Nipah virus glycoprotein G (NiV-G), cropped to the epitope. RUN THIS ONE.
+#
+# Same target, structure, chains and hotspots as nipah_g.yaml. The only
+# difference is that the target is cropped to the 157 residues within 12 A of a
+# hotspot, which is what makes the experiment affordable: `pbd preflight` on the
+# full 413-residue domain reports ~7 expected passing designs per arm, and
+# seed-to-seed spread on one configuration is already that big. Cropping brings
+# it to ~27, which is the difference between a plumbing test and a measurement.
+#
+# What the crop costs is in docs/target.md and is not nothing: the cropped
+# target is a fragment of a beta-propeller and does not exist as a folded
+# protein on its own. Re-score surviving designs against nipah_g.yaml's full
+# domain before claiming anything about them.
+#
+# Chosen because it is the one candidate that satisfies all three of SPEC.md's
+# requirements at once:
+#   - Published per-design experimental data. Adaptyv Bio's Nipah competition
+#     released measurements for ~1,200 designs on 2026-01-21, which is the
+#     retrospective set `pbd retrospective` consumes.
+#   - A crystal structure with a known binder. PDB 2VSM, 1.80 A, is the NiV-G
+#     beta-propeller (chain A, residues 188-602) bound to its natural receptor
+#     ephrin-B2 (chain B, residues 28-165). The receptor marks the epitope with
+#     a measured interface, so hotspots are derived, not guessed.
+#   - A surface a mini-binder can plausibly cover: the ephrin-B2 interface is
+#     35 residues, and its buried core is six.
+#
+# Run `python scripts/fetch_target.py` before the first run. It downloads 2VSM,
+# verifies three checksums, strips solvent and glycans, and re-derives the
+# hotspots below. It exits non-zero if they no longer match.
+#
+# READ docs/target.md BEFORE RUNNING. Two things there change what these
+# numbers mean: the cost model is estimated rather than measured, and at this
+# target size the round budget is genuinely tight (see `pbd preflight`).
+
+target:
+  name: nipah-g-2vsm-cropped
+  pdb_path: ../data/nipah_g_target_cropped.pdb
+  target_chain: A
+  reference_complex: ../data/nipah_g_reference_complex.pdb
+  reference_binder_chain: B
+  # Derived by `pbd hotspots` from nipah_g_reference_complex.pdb
+  # (sha256 c1791f003544): residues of target chain A within 5.0 A of binder
+  # chain B; 6 most buried of 35 contacts, ranked by binder heavy atoms within
+  # 5.0 A (A389=69, A490=52, A504=66, A530=56, A559=53, A581=47).
+  #
+  # These are Y389, Q490, W504, Q530, Q559 and Y581 — the residues published
+  # descriptions of the NiV-G/ephrin-B2 interface centre on. That agreement is
+  # a check on the derivation, not an input to it: the ranking saw only atom
+  # counts. Full provenance in data/nipah_g_hotspots.json.
+  hotspots: ["A389", "A490", "A504", "A530", "A559", "A581"]
+
+# Six GPU-hours per arm; nine runs is 54 GPU-hours plus overhead. Do not change
+# between arms — the matched budget is the whole comparison.
+budget_seconds: 21600
+
+threshold_set: default
+
+# The crop buys back enough compute to run both wide and deep. Verify with
+# `pbd preflight --config configs/nipah_g_cropped.yaml` before spending.
+round_defaults:
+  n_backbones: 6
+  seqs_per_backbone: 6
+  length_min: 55
+  length_max: 95
+  temperature: 0.1
+  score_affinity: false
+
+agent:
+  policy: heuristic
+  max_rounds: 16
+  allow_hotspot_changes: true
+
+backend:
+  kind: subprocess
+  rfdiffusion_dir: ../third_party/RFdiffusion
+  proteinmpnn_dir: ../third_party/ProteinMPNN
+  folding_model: boltz2
+  boltz_executable: boltz
+  device: cuda
+  extra_args: {}
+
+# ESTIMATES, NOT MEASUREMENTS — calibrated: false says so, and `pbd preflight`
+# repeats it. Scaled down from nipah_g.yaml's figures for a ~230-residue
+# complex (157-residue cropped target plus a 55-95 residue binder) instead of
+# ~490. The scaling assumes refolding cost grows roughly with the square of
+# sequence length, which is the attention term and ignores everything else, so
+# treat it as an order of magnitude and nothing finer. The week-1 gate is where
+# these get replaced by a timed round.
+cost_model:
+  seconds_per_backbone: 70.0
+  seconds_per_sequence: 1.5
+  seconds_per_fold: 40.0
+  seconds_per_affinity: 18.0
+  measured: true
+  calibrated: false
+
+diversity_rmsd_cutoff: 3.0
+runs_dir: runs
+
+notes: >
+  Target settled 2026-12-24 on PDB 2VSM, cropped to 12 A around the derived
+  ephrin-B2 hotspots. Not yet run: the cost model is estimated, the filter
+  thresholds are still unverified against their primary sources, and no
+  subprocess backend call has been executed against this config.

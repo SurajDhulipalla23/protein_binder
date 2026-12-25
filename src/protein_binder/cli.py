@@ -27,6 +27,8 @@ from .arms import run_arm
 from .config import load_config
 from .filters import PUBLISHED_SETS, get_threshold_set
 from .hotspots import define_hotspots, write_definition
+from .preflight import format_preflight, preflight
+from .readiness import check_readiness, format_readiness
 from .runstore import RunStore, iter_runs
 
 ARMS = ("fixed", "agent", "random")
@@ -98,6 +100,29 @@ def _build_parser() -> argparse.ArgumentParser:
     hotspots.add_argument("--max-residues", type=int, default=None)
     hotspots.add_argument("--out", type=Path, default=None)
     hotspots.set_defaults(handler=_cmd_hotspots)
+
+    chk = sub.add_parser(
+        "check",
+        help="check that the tools and data files a config names actually exist",
+    )
+    chk.add_argument("--config", required=True, type=Path)
+    chk.add_argument("--out", type=Path, default=None)
+    chk.add_argument("--json", type=Path, default=None)
+    chk.set_defaults(handler=_cmd_check)
+
+    pre = sub.add_parser(
+        "preflight",
+        help="check a config's budget against its round size before spending anything",
+    )
+    pre.add_argument("--config", required=True, type=Path)
+    pre.add_argument("--out", type=Path, default=None)
+    pre.add_argument("--json", type=Path, default=None)
+    pre.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit non-zero if the pre-flight reports any warning",
+    )
+    pre.set_defaults(handler=_cmd_preflight)
 
     retro = sub.add_parser(
         "retrospective",
@@ -222,6 +247,22 @@ def _cmd_taxonomy(args: argparse.Namespace) -> int:
             {"settings": settings.to_dict(), "runs": [r.to_dict() for r in reports]},
         )
     return 0
+
+
+def _cmd_check(args: argparse.Namespace) -> int:
+    report = check_readiness(load_config(args.config))
+    _emit(format_readiness(report), args.out)
+    if args.json:
+        _write_json(args.json, report.to_dict())
+    return 0 if report.ok else 1
+
+
+def _cmd_preflight(args: argparse.Namespace) -> int:
+    report = preflight(load_config(args.config))
+    _emit(format_preflight(report), args.out)
+    if args.json:
+        _write_json(args.json, report.to_dict())
+    return 1 if (args.strict and report.warnings) else 0
 
 
 def _cmd_retrospective(args: argparse.Namespace) -> int:

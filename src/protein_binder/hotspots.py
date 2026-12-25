@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .structure import contact_residues, read_pdb
+from .structure import contact_counts, contact_residues, read_pdb
 
 
 @dataclass(frozen=True)
@@ -52,8 +52,9 @@ class HotspotDefinition:
         quoted = ", ".join(f'"{r}"' for r in self.residues)
         return (
             f"# Derived by `pbd hotspots` from {Path(self.reference_complex).name} "
-            f"(sha256 {self.reference_sha256[:12]}), chain {self.binder_chain} contacts "
-            f"within {self.cutoff_angstrom} A of chain {self.target_chain}; {self.selected}.\n"
+            f"(sha256 {self.reference_sha256[:12]}): residues of target chain "
+            f"{self.target_chain} within {self.cutoff_angstrom} A of binder chain "
+            f"{self.binder_chain}; {self.selected}.\n"
             f"hotspots: [{quoted}]\n"
         )
 
@@ -69,10 +70,18 @@ def define_hotspots(
 ) -> HotspotDefinition:
     """Hotspots = target residues contacting the reference binder.
 
-    ``max_residues`` keeps the first N contacts in residue order when a crystal
-    interface is larger than the handful of hotspots RFdiffusion is usually
-    given. The truncation rule is recorded in ``selected`` so the reader knows
-    the set is not simply "every contact".
+    A crystal interface is usually far larger than the handful of hotspots
+    RFdiffusion should be given — ephrin-B2 contacts 35 residues of NiV-G in
+    2VSM — so ``max_residues`` cuts the set down. It keeps the most buried
+    contacts, ranked by how many binder atoms each one sits within ``cutoff``
+    of, and reports them in residue order.
+
+    Ranking by burial rather than by residue number is the whole point. The
+    lowest-numbered contacts are an arbitrary corner of the epitope: whichever
+    end of the chain the interface happens to start at. The most buried ones
+    are its core, which is what a hotspot is supposed to mean. The rule used is
+    recorded in ``selected``, and ties are broken by residue order so the
+    result does not depend on dictionary ordering.
     """
     path = Path(reference_complex)
     structure = read_pdb(path, heavy_only=heavy_only)
@@ -85,8 +94,23 @@ def define_hotspots(
     )
     ordered = _sort_residue_keys(contacts)
     if max_residues is not None and len(ordered) > max_residues:
-        residues = tuple(ordered[:max_residues])
-        selected = f"first {max_residues} of {len(ordered)} contacts in residue order"
+        counts = contact_counts(
+            structure,
+            chain=target_chain,
+            partner_chain=binder_chain,
+            cutoff=cutoff,
+            heavy_only=heavy_only,
+        )
+        ranked = sorted(
+            ordered,
+            key=lambda key: (-counts.get(key, 0), parse_residue_key(key)[1], key),
+        )
+        residues = tuple(_sort_residue_keys(ranked[:max_residues]))
+        kept = ", ".join(f"{key}={counts.get(key, 0)}" for key in residues)
+        selected = (
+            f"{max_residues} most buried of {len(ordered)} contacts, ranked by binder "
+            f"heavy atoms within {cutoff} A ({kept})"
+        )
     else:
         residues = tuple(ordered)
         selected = "all contacts"
