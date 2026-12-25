@@ -18,10 +18,10 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
 
@@ -29,7 +29,10 @@ jobs:
         run: uv python install ${{ matrix.python-version }}
 
       - name: Install
-        run: uv sync --python ${{ matrix.python-version }} --extra dev
+        # The mcp extra is installed so the server-adapter tests actually run
+        # rather than skipping: the SDK renamed its server class between 1.x
+        # and 2.x, which a skipped test would not have caught.
+        run: uv sync --python ${{ matrix.python-version }} --extra dev --extra mcp
 
       - name: Lint
         run: |
@@ -65,9 +68,9 @@ jobs:
           uv run pbd analyze --runs-dir ci-runs
           uv run pbd taxonomy --runs-dir ci-runs
 
-      - name: MCP server imports with its extra
+      - name: MCP server starts
         run: |
-          uv run --extra mcp python -c "
+          uv run python -c "
           from protein_binder.mcp_server import build_server
           server = build_server('configs/simulated.yaml', runs_dir='ci-runs-mcp')
           print('MCP server built:', server.name)
