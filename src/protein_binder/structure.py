@@ -388,4 +388,3 @@ def perturb(structure: Structure, *, scale: float, seed: int = 0) -> Structure:
             )
         )
     return Structure(atoms=tuple(atoms), path=structure.path)
-

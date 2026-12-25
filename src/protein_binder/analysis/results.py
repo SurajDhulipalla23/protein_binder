@@ -333,4 +333,3 @@ def per_run_markdown(table: ResultsTable) -> str:
                 f"{run.diversity_clusters} | {run.n_rounds} |"
             )
     return "\n".join(lines)
-

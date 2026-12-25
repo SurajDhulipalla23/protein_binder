@@ -188,7 +188,6 @@ class DesignRecord:
         )
 
 
-
 @dataclass(frozen=True)
 class RoundPlan:
     """What one design round will sample.
