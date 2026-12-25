@@ -164,3 +164,77 @@ def test_rerun_backbone_reports_json(tmp_path, config_file, capsys):
     payload = json.loads(capsys.readouterr().out)
     assert payload["backbone_id"] == backbone
     assert payload["n_designs"] == 4
+
+
+def test_retrospective_compares_verdicts_against_published_outcomes(tmp_path, capsys):
+    designs = tmp_path / "released.csv"
+    designs.write_text(
+        "design_id,sequence,binds\nd1,ACDEFGHIK,yes\nd2,ACDEFGHIL,no\nd3,ACDEFGHIM,yes\n",
+        encoding="utf-8",
+    )
+    scores = tmp_path / "scores.json"
+    scores.write_text(
+        json.dumps(
+            {
+                "d1": {
+                    "plddt": 90,
+                    "ptm": 0.8,
+                    "iptm": 0.7,
+                    "interface_pae": 5.0,
+                    "binder_rmsd": 1.0,
+                },
+                "d2": {
+                    "plddt": 90,
+                    "ptm": 0.8,
+                    "iptm": 0.7,
+                    "interface_pae": 22.0,
+                    "binder_rmsd": 1.0,
+                },
+                "d3": {
+                    "plddt": 90,
+                    "ptm": 0.8,
+                    "iptm": 0.7,
+                    "interface_pae": 25.0,
+                    "binder_rmsd": 1.0,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    out = tmp_path / "retro.json"
+    assert (
+        main(
+            [
+                "retrospective",
+                "--designs",
+                str(designs),
+                "--scores",
+                str(scores),
+                "--model",
+                "boltz2",
+                "--json",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    assert "Retrospective check" in capsys.readouterr().out
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["overall"]["true_positive"] == 1
+    assert payload["overall"]["false_negative"] == 1
+    assert payload["overall"]["true_negative"] == 1
+
+
+def test_retrospective_explains_a_missing_score_rather_than_crashing(tmp_path, capsys):
+    """Released designs have no design backbone, so binder_rmsd is the usual gap."""
+    designs = tmp_path / "released.csv"
+    designs.write_text("design_id,sequence,binds\nd1,ACDEF,yes\n", encoding="utf-8")
+    scores = tmp_path / "scores.json"
+    scores.write_text(
+        json.dumps({"d1": {"plddt": 90, "ptm": 0.8, "iptm": 0.7, "interface_pae": 5.0}}),
+        encoding="utf-8",
+    )
+    assert main(["retrospective", "--designs", str(designs), "--scores", str(scores)]) == 1
+    err = capsys.readouterr().err
+    assert "binder_rmsd" in err
+    assert "docs/retrospective.md" in err

@@ -8,7 +8,7 @@ coordinates. Structures live on disk and are referenced by handle.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field, replace
 from enum import Enum, StrEnum
 from typing import Any
@@ -174,7 +174,7 @@ class DesignRecord:
             family=raw.get("family"),
             sequence=raw["sequence"],
             mpnn_score=raw["mpnn_score"],
-            scores=ComplexScores(**_without(scores, ())) if scores else None,
+            scores=ComplexScores(**scores) if scores else None,
             affinity=AffinityScores(**affinity) if affinity else None,
             verdict=(
                 FilterVerdict(
@@ -187,12 +187,6 @@ class DesignRecord:
             ),
         )
 
-
-def _without(raw: Mapping[str, Any] | None, drop: Iterable[str]) -> dict[str, Any]:
-    if raw is None:
-        return {}
-    dropped = set(drop)
-    return {k: v for k, v in raw.items() if k not in dropped}
 
 
 @dataclass(frozen=True)

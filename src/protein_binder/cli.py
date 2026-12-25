@@ -17,10 +17,15 @@ from typing import Any
 
 from . import __version__
 from .analysis.results import build_results, format_results_markdown, per_run_markdown
+from .analysis.retrospective import (
+    format_retrospective_markdown,
+    read_released_designs,
+    score_released_designs,
+)
 from .analysis.taxonomy import DetectorSettings, classify_run, format_taxonomy_markdown
 from .arms import run_arm
 from .config import load_config
-from .filters import PUBLISHED_SETS
+from .filters import PUBLISHED_SETS, get_threshold_set
 from .hotspots import define_hotspots, write_definition
 from .runstore import RunStore, iter_runs
 
@@ -93,6 +98,37 @@ def _build_parser() -> argparse.ArgumentParser:
     hotspots.add_argument("--max-residues", type=int, default=None)
     hotspots.add_argument("--out", type=Path, default=None)
     hotspots.set_defaults(handler=_cmd_hotspots)
+
+    retro = sub.add_parser(
+        "retrospective",
+        help="compare filter verdicts against published experimental results",
+    )
+    retro.add_argument(
+        "--designs",
+        required=True,
+        type=Path,
+        help="CSV of released designs with their published outcomes",
+    )
+    retro.add_argument(
+        "--scores",
+        required=True,
+        type=Path,
+        help=(
+            "JSON mapping design_id to the five complex scores. Produced by folding the "
+            "released sequences; see docs/retrospective.md for why that is a separate step."
+        ),
+    )
+    retro.add_argument("--threshold-set", default="default")
+    retro.add_argument(
+        "--model", default="unknown", help="which refolding model produced the scores"
+    )
+    retro.add_argument("--id-column", default="design_id")
+    retro.add_argument("--sequence-column", default="sequence")
+    retro.add_argument("--binds-column", default="binds")
+    retro.add_argument("--measurement-column", default=None)
+    retro.add_argument("--out", type=Path, default=None)
+    retro.add_argument("--json", type=Path, default=None)
+    retro.set_defaults(handler=_cmd_retrospective)
 
     rerun = sub.add_parser(
         "rerun-backbone",
@@ -185,6 +221,45 @@ def _cmd_taxonomy(args: argparse.Namespace) -> int:
             args.json,
             {"settings": settings.to_dict(), "runs": [r.to_dict() for r in reports]},
         )
+    return 0
+
+
+def _cmd_retrospective(args: argparse.Namespace) -> int:
+    from .types import ComplexScores
+
+    designs = read_released_designs(
+        args.designs,
+        id_column=args.id_column,
+        sequence_column=args.sequence_column,
+        binds_column=args.binds_column,
+        measurement_column=args.measurement_column,
+    )
+    raw = json.loads(args.scores.read_text(encoding="utf-8"))
+    required = {"plddt", "ptm", "iptm", "interface_pae", "binder_rmsd"}
+    scores: dict[str, ComplexScores] = {}
+    for design_id, payload in raw.items():
+        missing = required - set(payload)
+        if missing:
+            raise ValueError(
+                f"scores for {design_id} are missing {sorted(missing)}. Released designs have "
+                "no design backbone, so binder_rmsd cannot be computed for them — see "
+                "docs/retrospective.md."
+            )
+        scores[design_id] = ComplexScores(
+            plddt=float(payload["plddt"]),
+            ptm=float(payload["ptm"]),
+            iptm=float(payload["iptm"]),
+            interface_pae=float(payload["interface_pae"]),
+            binder_rmsd=float(payload["binder_rmsd"]),
+            model=str(payload.get("model", args.model)),
+        )
+
+    report = score_released_designs(
+        designs, scores, get_threshold_set(args.threshold_set), model=args.model
+    )
+    _emit(format_retrospective_markdown(report), args.out)
+    if args.json:
+        _write_json(args.json, report.to_dict())
     return 0
 
 

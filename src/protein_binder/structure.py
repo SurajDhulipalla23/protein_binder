@@ -10,7 +10,7 @@ worth, and each is small enough to test directly.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -389,12 +389,3 @@ def perturb(structure: Structure, *, scale: float, seed: int = 0) -> Structure:
         )
     return Structure(atoms=tuple(atoms), path=structure.path)
 
-
-def merge_chains(structures: Iterable[Structure]) -> Structure:
-    """Concatenate structures into one, keeping chain labels as they are."""
-    atoms: tuple[Atom, ...] = ()
-    for structure in structures:
-        atoms += structure.atoms
-    if not atoms:
-        raise ValueError("nothing to merge")
-    return Structure(atoms=atoms)

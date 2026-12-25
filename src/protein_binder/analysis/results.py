@@ -13,7 +13,7 @@ seeds while overlapping the baseline's range has not been shown to win.
 from __future__ import annotations
 
 import statistics
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -334,6 +334,3 @@ def per_run_markdown(table: ResultsTable) -> str:
             )
     return "\n".join(lines)
 
-
-def collect_warnings(table: ResultsTable) -> Mapping[str, Any]:
-    return {"warnings": list(table.warnings)}

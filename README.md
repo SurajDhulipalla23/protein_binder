@@ -28,9 +28,13 @@ and predicted interface error. It has not been expressed, purified or measured.
 No wet-lab validation is in scope, and no claim here should be read as one.
 
 The one place real measurements appear is the retrospective check
-(`pbd retrospective`), which scores *other people's* released designs with this
-pipeline and compares the verdicts against their published experimental
-results. That measures the filters, not this repository's generator.
+([`pbd retrospective`](docs/retrospective.md)), which scores *other people's*
+released designs with this pipeline and compares the verdicts against their
+published experimental results. That measures the filters, not this
+repository's generator — and one of the five filters cannot be applied to a
+released design at all, because it has no design backbone to superpose
+against. [docs/retrospective.md](docs/retrospective.md) explains what to do
+about that instead of quietly substituting a number.
 
 ## The context-window constraint behind the tool design
 
@@ -69,6 +73,7 @@ configs/               run configurations (simulated demo, real-target template)
 docs/
   report.md            the write-up; results sections empty until real runs exist
   thresholds.md        what has to be confirmed for every published threshold
+  retrospective.md     how the check against measured binding works, and its gap
 results/
   simulated-demo/      nine committed runs on the simulated backend, as data
 scripts/
