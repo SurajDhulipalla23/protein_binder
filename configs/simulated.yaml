@@ -1,0 +1,60 @@
+# Simulated run configuration.
+#
+# Runs the three arms end to end with no GPU and no model weights, against the
+# synthetic fixture target. Use it to exercise the server, the arms, the
+# decision log and the taxonomy.
+#
+# The scores this produces are INVENTED. See backends/simulated.py. Nothing
+# from a run with this config belongs in the write-up as a result.
+
+target:
+  name: synthetic-fixture
+  pdb_path: ../tests/fixtures/synthetic_target.pdb
+  target_chain: A
+  reference_complex: ../tests/fixtures/synthetic_reference_complex.pdb
+  reference_binder_chain: B
+  # Derived by `pbd hotspots --complex tests/fixtures/synthetic_reference_complex.pdb
+  # --target-chain A --binder-chain B --cutoff 8.0 --max-residues 6`
+  # (first 6 of 26 contacts in residue order).
+  hotspots: ["A408", "A417", "A418", "A419", "A429", "A430"]
+
+# Three GPU-hours per arm. Held identical across all three arms.
+budget_seconds: 10800
+
+threshold_set: default
+
+round_defaults:
+  n_backbones: 8
+  seqs_per_backbone: 8
+  length_min: 55
+  length_max: 95
+  temperature: 0.1
+  # Affinity prediction is off: no model in this pipeline predicts affinity for
+  # a protein binder. See backends/subprocess_backend.UnavailableAffinityBackend.
+  score_affinity: false
+
+agent:
+  policy: heuristic   # 'claude' needs the claude extra and ANTHROPIC_API_KEY
+  max_rounds: 24
+  allow_hotspot_changes: true
+
+backend:
+  kind: simulated
+  folding_model: boltz2
+
+# Assumed per-stage costs. Replace with measured timings before quoting any
+# GPU-hour figure. Budget is dominated by diffusion and refolding, as SPEC.md
+# expects.
+cost_model:
+  seconds_per_backbone: 55.0
+  seconds_per_sequence: 1.5
+  seconds_per_fold: 32.0
+  seconds_per_affinity: 18.0
+  measured: false
+
+diversity_rmsd_cutoff: 3.0
+runs_dir: runs
+
+notes: >
+  Simulated plumbing run against the synthetic fixture target. Not a scientific
+  result.

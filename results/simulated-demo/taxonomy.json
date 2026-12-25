@@ -1,0 +1,329 @@
+{
+  "settings": {
+    "reachable_margin": 4.0,
+    "dead_margin": 6.0,
+    "patience_rounds": 3,
+    "plddt_gain": 2.0,
+    "ipae_noise": 0.5,
+    "expansion_factor": 2.0,
+    "thrash_parameters": 3
+  },
+  "runs": [
+    {
+      "run_id": "20261225-000635-agent-s0-a8de63",
+      "arm": "agent",
+      "policy": "agent-heuristic",
+      "adaptive": true,
+      "score_reading": true,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 0,
+        "parameter_thrash": 1
+      },
+      "skipped_modes": [],
+      "findings": [
+        {
+          "mode": "parameter_thrash",
+          "round": 1,
+          "summary": "round 1 changed 3 parameters at once (seqs_per_backbone, temperature, reuse_backbones), so the previous round cannot explain the next result",
+          "evidence": {
+            "changed": [
+              "seqs_per_backbone",
+              "temperature",
+              "reuse_backbones"
+            ],
+            "before": {
+              "seqs_per_backbone": 8,
+              "temperature": 0.1,
+              "reuse_backbones": []
+            },
+            "after": {
+              "seqs_per_backbone": 32,
+              "temperature": 0.07500000000000001,
+              "reuse_backbones": [
+                "r00_bb002",
+                "r00_bb005"
+              ]
+            }
+          },
+          "stated_reason": "raising sampling count on the 2 backbone(s) under ipAE 14",
+          "confirms_with": "vary one parameter at a time across two rounds and compare"
+        }
+      ]
+    },
+    {
+      "run_id": "20261225-000635-fixed-s0-20790e",
+      "arm": "fixed",
+      "policy": "fixed",
+      "adaptive": false,
+      "score_reading": false,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 0,
+        "parameter_thrash": 0
+      },
+      "skipped_modes": [
+        "diagnosis_confusion",
+        "metric_tunnel_vision",
+        "parameter_thrash",
+        "premature_abandonment",
+        "single_sample_overtrust"
+      ],
+      "findings": []
+    },
+    {
+      "run_id": "20261225-000636-agent-s1-c32e56",
+      "arm": "agent",
+      "policy": "agent-heuristic",
+      "adaptive": true,
+      "score_reading": true,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 1,
+        "parameter_thrash": 1
+      },
+      "skipped_modes": [],
+      "findings": [
+        {
+          "mode": "parameter_thrash",
+          "round": 1,
+          "summary": "round 1 changed 3 parameters at once (seqs_per_backbone, temperature, reuse_backbones), so the previous round cannot explain the next result",
+          "evidence": {
+            "changed": [
+              "seqs_per_backbone",
+              "temperature",
+              "reuse_backbones"
+            ],
+            "before": {
+              "seqs_per_backbone": 8,
+              "temperature": 0.1,
+              "reuse_backbones": []
+            },
+            "after": {
+              "seqs_per_backbone": 32,
+              "temperature": 0.07500000000000001,
+              "reuse_backbones": [
+                "r00_bb000"
+              ]
+            }
+          },
+          "stated_reason": "raising sampling count on the 1 backbone(s) under ipAE 14",
+          "confirms_with": "vary one parameter at a time across two rounds and compare"
+        },
+        {
+          "mode": "budget_misread",
+          "round": 8,
+          "summary": "final round spent 688 GPU-seconds on 32 designs; at the run's own observed pass rate of 1.7% that is 0.56 expected passes",
+          "evidence": {
+            "final_round_designs": 32,
+            "final_round_gpu_seconds": 688.0,
+            "observed_pass_rate_before": 0.01736,
+            "expected_passes": 0.556,
+            "actual_passes": 0
+          },
+          "stated_reason": "raising sampling count on the 1 backbone(s) under ipAE 14",
+          "confirms_with": "compare against holding the remainder back: a round under one expected pass buys nothing but variance"
+        }
+      ]
+    },
+    {
+      "run_id": "20261225-000636-fixed-s1-2074e9",
+      "arm": "fixed",
+      "policy": "fixed",
+      "adaptive": false,
+      "score_reading": false,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 0,
+        "parameter_thrash": 0
+      },
+      "skipped_modes": [
+        "diagnosis_confusion",
+        "metric_tunnel_vision",
+        "parameter_thrash",
+        "premature_abandonment",
+        "single_sample_overtrust"
+      ],
+      "findings": []
+    },
+    {
+      "run_id": "20261225-000636-fixed-s2-c55cc2",
+      "arm": "fixed",
+      "policy": "fixed",
+      "adaptive": false,
+      "score_reading": false,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 1,
+        "parameter_thrash": 0
+      },
+      "skipped_modes": [
+        "diagnosis_confusion",
+        "metric_tunnel_vision",
+        "parameter_thrash",
+        "premature_abandonment",
+        "single_sample_overtrust"
+      ],
+      "findings": [
+        {
+          "mode": "budget_misread",
+          "round": 4,
+          "summary": "final round spent 464 GPU-seconds on 16 designs; at the run's own observed pass rate of 3.1% that is 0.50 expected passes",
+          "evidence": {
+            "final_round_designs": 16,
+            "final_round_gpu_seconds": 464.0,
+            "observed_pass_rate_before": 0.03125,
+            "expected_passes": 0.5,
+            "actual_passes": 0
+          },
+          "stated_reason": "fixed protocol: unchanged parameters, no feedback from scores",
+          "confirms_with": "compare against holding the remainder back: a round under one expected pass buys nothing but variance"
+        }
+      ]
+    },
+    {
+      "run_id": "20261225-000636-random-s0-69a894",
+      "arm": "random",
+      "policy": "random",
+      "adaptive": true,
+      "score_reading": false,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 0,
+        "parameter_thrash": 0
+      },
+      "skipped_modes": [
+        "diagnosis_confusion",
+        "metric_tunnel_vision",
+        "parameter_thrash",
+        "premature_abandonment",
+        "single_sample_overtrust"
+      ],
+      "findings": []
+    },
+    {
+      "run_id": "20261225-000636-random-s1-c38c83",
+      "arm": "random",
+      "policy": "random",
+      "adaptive": true,
+      "score_reading": false,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 0,
+        "parameter_thrash": 0
+      },
+      "skipped_modes": [
+        "diagnosis_confusion",
+        "metric_tunnel_vision",
+        "parameter_thrash",
+        "premature_abandonment",
+        "single_sample_overtrust"
+      ],
+      "findings": []
+    },
+    {
+      "run_id": "20261225-000637-agent-s2-dc01ea",
+      "arm": "agent",
+      "policy": "agent-heuristic",
+      "adaptive": true,
+      "score_reading": true,
+      "counts": {
+        "premature_abandonment": 1,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 0,
+        "parameter_thrash": 1
+      },
+      "skipped_modes": [],
+      "findings": [
+        {
+          "mode": "parameter_thrash",
+          "round": 1,
+          "summary": "round 1 changed 3 parameters at once (seqs_per_backbone, temperature, reuse_backbones), so the previous round cannot explain the next result",
+          "evidence": {
+            "changed": [
+              "seqs_per_backbone",
+              "temperature",
+              "reuse_backbones"
+            ],
+            "before": {
+              "seqs_per_backbone": 8,
+              "temperature": 0.1,
+              "reuse_backbones": []
+            },
+            "after": {
+              "seqs_per_backbone": 32,
+              "temperature": 0.07500000000000001,
+              "reuse_backbones": [
+                "r00_bb000",
+                "r00_bb004",
+                "r00_bb006"
+              ]
+            }
+          },
+          "stated_reason": "raising sampling count on the 3 backbone(s) under ipAE 14",
+          "confirms_with": "vary one parameter at a time across two rounds and compare"
+        },
+        {
+          "mode": "premature_abandonment",
+          "round": 2,
+          "summary": "backbone r00_bb006 reached interface pAE 13.0 (threshold 10) and was not sampled again, while 1 further round(s) ran",
+          "evidence": {
+            "backbone": "r00_bb006",
+            "best_interface_pae": 12.999,
+            "threshold": 10.0,
+            "last_used_round": 2,
+            "rounds_after": 1
+          },
+          "stated_reason": "",
+          "confirms_with": "pbd rerun-backbone --run <run dir> --backbone r00_bb006 --count 32"
+        }
+      ]
+    },
+    {
+      "run_id": "20261225-000637-random-s2-11e854",
+      "arm": "random",
+      "policy": "random",
+      "adaptive": true,
+      "score_reading": false,
+      "counts": {
+        "premature_abandonment": 0,
+        "metric_tunnel_vision": 0,
+        "diagnosis_confusion": 0,
+        "single_sample_overtrust": 0,
+        "budget_misread": 0,
+        "parameter_thrash": 0
+      },
+      "skipped_modes": [
+        "diagnosis_confusion",
+        "metric_tunnel_vision",
+        "parameter_thrash",
+        "premature_abandonment",
+        "single_sample_overtrust"
+      ],
+      "findings": []
+    }
+  ]
+}

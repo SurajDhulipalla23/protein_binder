@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Install
+        run: uv sync --python ${{ matrix.python-version }} --extra dev
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      # The filter code against the committed fixture set is the check that
+      # matters most: the filters are the only thing that turns the pipeline's
+      # numbers into a claim.
+      - name: Filter fixtures
+        run: uv run pytest tests/test_filters.py -v
+
+      - name: Tests
+        run: uv run pytest --cov --cov-report=term-missing
+
+      # The structure fixtures are committed; regenerating them must be a
+      # no-op, or a result was derived from inputs that no longer exist.
+      - name: Fixtures are reproducible
+        run: |
+          uv run python scripts/make_fixtures.py
+          git diff --exit-code -- tests/fixtures
+
+      # End to end on the simulated backend: no GPU, no weights. This checks
+      # the machinery, not the science.
+      - name: Simulated three-arm run
+        run: |
+          uv run pbd matrix \
+            --config configs/simulated.yaml \
+            --arms fixed,agent,random \
+            --seeds 0 \
+            --runs-dir ci-runs \
+            --quiet
+          uv run pbd analyze --runs-dir ci-runs
+          uv run pbd taxonomy --runs-dir ci-runs
+
+      - name: MCP server imports with its extra
+        run: |
+          uv run --extra mcp python -c "
+          from protein_binder.mcp_server import build_server
+          server = build_server('configs/simulated.yaml', runs_dir='ci-runs-mcp')
+          print('MCP server built:', server.name)
+          "

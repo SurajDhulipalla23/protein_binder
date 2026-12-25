@@ -1,0 +1,248 @@
+{
+  "run_id": "20261225-000636-random-s0-69a894",
+  "threshold_set": "default",
+  "thresholds_verified": false,
+  "n_designs": 272,
+  "n_rounds": 6,
+  "filters": {
+    "threshold_set": "default",
+    "n_scored": 269,
+    "n_unscored": 3,
+    "n_passed": 28,
+    "n_failed": 241,
+    "pass_rate": 0.104089,
+    "per_filter": {
+      "interface_pae": {
+        "passed": 41,
+        "failed": 228
+      },
+      "self_consistency_rmsd": {
+        "passed": 47,
+        "failed": 222
+      },
+      "ptm": {
+        "passed": 95,
+        "failed": 174
+      },
+      "iptm": {
+        "passed": 66,
+        "failed": 203
+      },
+      "plddt": {
+        "passed": 48,
+        "failed": 221
+      }
+    },
+    "sole_failure_counts": {
+      "interface_pae": 2,
+      "self_consistency_rmsd": 1,
+      "ptm": 0,
+      "iptm": 0,
+      "plddt": 2
+    },
+    "passing_design_ids": [
+      "r01_r01_bb001_s000",
+      "r01_r01_bb001_s002",
+      "r01_r01_bb001_s003",
+      "r01_r01_bb001_s004",
+      "r01_r01_bb001_s005",
+      "r01_r01_bb001_s006",
+      "r01_r01_bb001_s008",
+      "r01_r01_bb001_s009",
+      "r01_r01_bb001_s010",
+      "r01_r01_bb001_s011",
+      "r01_r01_bb001_s012",
+      "r01_r01_bb001_s013",
+      "r01_r01_bb001_s014",
+      "r01_r01_bb001_s015",
+      "r01_r01_bb001_s016",
+      "r01_r01_bb001_s017",
+      "r01_r01_bb001_s018",
+      "r01_r01_bb001_s021",
+      "r01_r01_bb001_s022",
+      "r01_r01_bb001_s023",
+      "r01_r01_bb001_s024",
+      "r01_r01_bb001_s025",
+      "r01_r01_bb001_s026",
+      "r01_r01_bb001_s027",
+      "r01_r01_bb001_s028",
+      "r01_r01_bb001_s030",
+      "r02_r02_bb007_s003",
+      "r05_r05_bb014_s002"
+    ]
+  },
+  "score_distributions": {
+    "n_scored": 269,
+    "interface_pae": {
+      "min": 6.413,
+      "p25": 14.697,
+      "median": 18.186,
+      "p75": 19.921,
+      "max": 21.5,
+      "mean": 16.6164
+    },
+    "plddt": {
+      "min": 54.94,
+      "p25": 68.36,
+      "median": 72.58,
+      "p75": 77.85,
+      "max": 92.88,
+      "mean": 73.1385
+    },
+    "ptm": {
+      "min": 0.2524,
+      "p25": 0.4329,
+      "median": 0.5029,
+      "p75": 0.5978,
+      "max": 0.9235,
+      "mean": 0.5366
+    },
+    "iptm": {
+      "min": 0.0609,
+      "p25": 0.1939,
+      "median": 0.2993,
+      "p75": 0.4854,
+      "max": 0.9251,
+      "mean": 0.3724
+    },
+    "self_consistency_rmsd": {
+      "min": 0.532,
+      "p25": 2.222,
+      "median": 2.733,
+      "p75": 3.245,
+      "max": 4.393,
+      "mean": 2.7006
+    },
+    "mpnn_score": {
+      "min": 0.4529,
+      "p25": 0.7456,
+      "median": 0.8288,
+      "p75": 0.9195,
+      "max": 1.1737,
+      "mean": 0.833
+    }
+  },
+  "budget": {
+    "total_seconds": 10800.0,
+    "mode": "simulated",
+    "spent_seconds": 10776.0,
+    "remaining_seconds": 24.0,
+    "spent_by_stage": {
+      "diffuse": 1760.0,
+      "design": 408.0,
+      "predict": 8608.0
+    },
+    "spent_by_round": {
+      "0": 646.0,
+      "1": 2254.0,
+      "2": 1512.0,
+      "3": 1182.0,
+      "4": 2254.0,
+      "5": 2928.0
+    }
+  },
+  "rounds": [
+    {
+      "round_index": 0,
+      "n_designs": 16,
+      "n_passing": 0,
+      "pass_rate": 0.0,
+      "gpu_seconds": 646.0,
+      "best_interface_pae": 18.42,
+      "median_interface_pae": 20.814,
+      "best_plddt": 83.49,
+      "stated_reason": "random reallocation: settings drawn without reading any score"
+    },
+    {
+      "round_index": 1,
+      "n_designs": 64,
+      "n_passing": 26,
+      "pass_rate": 0.4062,
+      "gpu_seconds": 2254.0,
+      "best_interface_pae": 6.413,
+      "median_interface_pae": 13.789000000000001,
+      "best_plddt": 92.88,
+      "stated_reason": "random reallocation: settings drawn without reading any score"
+    },
+    {
+      "round_index": 2,
+      "n_designs": 32,
+      "n_passing": 1,
+      "pass_rate": 0.0312,
+      "gpu_seconds": 1512.0,
+      "best_interface_pae": 8.622,
+      "median_interface_pae": 14.0465,
+      "best_plddt": 82.49,
+      "stated_reason": "random reallocation: settings drawn without reading any score"
+    },
+    {
+      "round_index": 3,
+      "n_designs": 32,
+      "n_passing": 0,
+      "pass_rate": 0.0,
+      "gpu_seconds": 1182.0,
+      "best_interface_pae": 16.147,
+      "median_interface_pae": 19.4135,
+      "best_plddt": 76.24,
+      "stated_reason": "random reallocation: settings drawn without reading any score"
+    },
+    {
+      "round_index": 4,
+      "n_designs": 64,
+      "n_passing": 0,
+      "pass_rate": 0.0,
+      "gpu_seconds": 2254.0,
+      "best_interface_pae": 13.402,
+      "median_interface_pae": 17.740499999999997,
+      "best_plddt": 86.46,
+      "stated_reason": "random reallocation: settings drawn without reading any score"
+    },
+    {
+      "round_index": 5,
+      "n_designs": 64,
+      "n_passing": 1,
+      "pass_rate": 0.0156,
+      "gpu_seconds": 2928.0,
+      "best_interface_pae": 7.242,
+      "median_interface_pae": 18.467,
+      "best_plddt": 81.22,
+      "stated_reason": "random reallocation: settings drawn without reading any score"
+    }
+  ],
+  "backend": {
+    "kind": "simulated",
+    "seed": 0,
+    "folding_model": "simulated-boltz2",
+    "warning": "Scores are generated by a simulator and are not predictions about any protein. Do not report them as results."
+  },
+  "arm": "random",
+  "seed": 0,
+  "policy": "random",
+  "wall_seconds": 0.2,
+  "metrics": {
+    "passing_per_gpu_hour": 9.3541,
+    "n_passing": 28,
+    "gpu_seconds": 10776.0,
+    "diversity_clusters": 3,
+    "largest_cluster_share": 0.9286,
+    "wasted_budget_fraction": 0.3788
+  },
+  "diversity": {
+    "n_passing": 28,
+    "n_clusters": 3,
+    "cluster_sizes": {
+      "0": 26,
+      "1": 1,
+      "2": 1
+    },
+    "cluster_of_backbone": {
+      "r01_bb001": 0,
+      "r02_bb007": 1,
+      "r05_bb014": 2
+    },
+    "largest_cluster_share": 0.928571,
+    "method": "single-linkage CA RMSD < 3.0 A",
+    "cutoff": 3.0
+  },
+  "n_decisions": 57
+}

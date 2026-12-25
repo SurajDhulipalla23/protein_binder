@@ -1,0 +1,75 @@
+# Template for a real run. NOT a settled configuration.
+#
+# SPEC.md leaves the target open: it needs published per-design experimental
+# data, a crystal structure with a known binder, and a surface small enough
+# that a mini-binder is plausible. The Adaptyv Bio Nipah glycoprotein G
+# competition is one candidate source because its released designs give a
+# ready-made retrospective set — confirm that the per-design measurements are
+# actually published before committing to it.
+#
+# Before the first run:
+#   1. Download the target structure and a reference complex with a known binder.
+#   2. Derive the hotspots rather than picking them by eye:
+#        pbd hotspots --complex data/reference_complex.pdb \
+#          --target-chain A --binder-chain B --cutoff 5.0 --max-residues 6 \
+#          --out data/hotspots.json
+#      Paste the emitted block below and commit data/hotspots.json next to it.
+#   3. Fix budget_seconds and do not change it between arms.
+#   4. Reproduce one design round by hand (the week-1 gate) before trusting
+#      anything above the pipeline.
+
+target:
+  name: REPLACE-ME
+  pdb_path: ../data/target.pdb
+  target_chain: A
+  reference_complex: ../data/reference_complex.pdb
+  reference_binder_chain: B
+  # Replace with the output of `pbd hotspots`. Hand-picked hotspots make the
+  # run unreproducible and are rejected by review for exactly that reason.
+  hotspots: ["A000"]
+
+# Six GPU-hours per arm. Nine runs (three arms x three seeds) must fit inside
+# the rental window: size this so 9 * budget_seconds plus overhead does.
+budget_seconds: 21600
+
+threshold_set: default
+
+round_defaults:
+  n_backbones: 8
+  seqs_per_backbone: 8
+  length_min: 55
+  length_max: 95
+  temperature: 0.1
+  score_affinity: false
+
+agent:
+  policy: heuristic
+  max_rounds: 24
+  allow_hotspot_changes: true
+
+backend:
+  kind: subprocess
+  rfdiffusion_dir: ../third_party/RFdiffusion
+  proteinmpnn_dir: ../third_party/ProteinMPNN
+  # boltz2 is primary; esmfold is the cross-check. Report one as primary and
+  # the other as a cross-check, never mixed.
+  folding_model: boltz2
+  boltz_executable: boltz
+  device: cuda
+  extra_args: {}
+
+# With the subprocess backend the budget is charged from the wall clock, so
+# these figures are only used for pre-flight estimates.
+cost_model:
+  seconds_per_backbone: 55.0
+  seconds_per_sequence: 1.5
+  seconds_per_fold: 32.0
+  seconds_per_affinity: 18.0
+  measured: true
+
+diversity_rmsd_cutoff: 3.0
+runs_dir: runs
+
+notes: >
+  Template only. Settle the target in week 1; fall back to a purely relative
+  comparison across arms if no target with usable published data is available.

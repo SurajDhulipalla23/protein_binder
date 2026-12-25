@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "protein-binder-agent"
+version = "0.1.0"
+description = "An MCP server over a de novo binder design pipeline, and a matched-budget test of whether an agent spends GPU time better than a fixed protocol."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Suraj Dhulipalla" }]
+keywords = ["protein-design", "mcp", "agents", "rfdiffusion", "proteinmpnn", "boltz"]
+
+dependencies = [
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# The MCP server itself. Not needed to run the arms or the analysis.
+mcp = ["mcp>=1.2"]
+# The Claude-driven agent policy. Not needed for the heuristic agent.
+claude = ["anthropic>=0.40"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+pbd = "protein_binder.cli:main"
+
+[project.urls]
+Repository = "https://github.com/SurajDhulipalla23/protein_binder"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/protein_binder"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["B008"]
+# En dashes in numeric ranges and compound modifiers are intentional typography.
+allowed-confusables = ["–", "—"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["protein_binder", "helpers"]
+
+[tool.coverage.run]
+source = ["src/protein_binder"]

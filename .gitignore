@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+
+# Run outputs. Only the top-level runs/ directory is ignored: the decision
+# logs that back a reported result live under results/ and are committed as
+# data, so the taxonomy can be re-derived without re-running anything.
+/runs/
+/ci-runs*/
+/counterfactuals/
+*.pdb
+*.cif
+*.npz
+!tests/fixtures/**/*.pdb
+!tests/fixtures/**/*.npz
+
+# Model weights and third-party checkouts
+weights/
+third_party/
+*.pt
+*.ckpt
+
+# OS
+.DS_Store

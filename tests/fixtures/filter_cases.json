@@ -1,0 +1,135 @@
+{
+  "_comment": [
+    "Hand-written filter cases. Each case states the five scores and the verdict every",
+    "published threshold set should return for them. Values are chosen to sit on each",
+    "side of each boundary, including exactly on it, because '<' and '>' are the whole",
+    "of the filter code and an off-by-one in a comparison would otherwise pass silently.",
+    "The 'default' set is the conjunction of the other three."
+  ],
+  "threshold_sets": {
+    "bennett_ipae": { "max_interface_pae": 10.0 },
+    "self_consistency": { "max_binder_rmsd": 2.0 },
+    "bindcraft_composite": { "min_ptm": 0.55, "min_iptm": 0.5, "min_plddt": 80.0 },
+    "default": {
+      "max_interface_pae": 10.0,
+      "max_binder_rmsd": 2.0,
+      "min_ptm": 0.55,
+      "min_iptm": 0.5,
+      "min_plddt": 80.0
+    }
+  },
+  "cases": [
+    {
+      "name": "clears everything comfortably",
+      "scores": { "plddt": 91.2, "ptm": 0.78, "iptm": 0.72, "interface_pae": 6.4, "binder_rmsd": 1.1 },
+      "expected": {
+        "bennett_ipae": true,
+        "self_consistency": true,
+        "bindcraft_composite": true,
+        "default": true
+      },
+      "expected_failed_filters": { "default": [] }
+    },
+    {
+      "name": "interface pAE exactly on the threshold fails: the filter is strict less-than",
+      "scores": { "plddt": 91.2, "ptm": 0.78, "iptm": 0.72, "interface_pae": 10.0, "binder_rmsd": 1.1 },
+      "expected": {
+        "bennett_ipae": false,
+        "self_consistency": true,
+        "bindcraft_composite": true,
+        "default": false
+      },
+      "expected_failed_filters": { "default": ["interface_pae"] }
+    },
+    {
+      "name": "just inside the interface threshold",
+      "scores": { "plddt": 91.2, "ptm": 0.78, "iptm": 0.72, "interface_pae": 9.99, "binder_rmsd": 1.1 },
+      "expected": {
+        "bennett_ipae": true,
+        "self_consistency": true,
+        "bindcraft_composite": true,
+        "default": true
+      },
+      "expected_failed_filters": { "default": [] }
+    },
+    {
+      "name": "RMSD exactly on the threshold fails",
+      "scores": { "plddt": 91.2, "ptm": 0.78, "iptm": 0.72, "interface_pae": 6.4, "binder_rmsd": 2.0 },
+      "expected": {
+        "bennett_ipae": true,
+        "self_consistency": false,
+        "bindcraft_composite": true,
+        "default": false
+      },
+      "expected_failed_filters": { "default": ["self_consistency_rmsd"] }
+    },
+    {
+      "name": "pLDDT exactly on the threshold fails: the filter is strict greater-than",
+      "scores": { "plddt": 80.0, "ptm": 0.78, "iptm": 0.72, "interface_pae": 6.4, "binder_rmsd": 1.1 },
+      "expected": {
+        "bennett_ipae": true,
+        "self_consistency": true,
+        "bindcraft_composite": false,
+        "default": false
+      },
+      "expected_failed_filters": { "default": ["plddt"] }
+    },
+    {
+      "name": "pTM on the threshold fails",
+      "scores": { "plddt": 91.2, "ptm": 0.55, "iptm": 0.72, "interface_pae": 6.4, "binder_rmsd": 1.1 },
+      "expected": {
+        "bennett_ipae": true,
+        "self_consistency": true,
+        "bindcraft_composite": false,
+        "default": false
+      },
+      "expected_failed_filters": { "default": ["ptm"] }
+    },
+    {
+      "name": "ipTM on the threshold fails",
+      "scores": { "plddt": 91.2, "ptm": 0.78, "iptm": 0.5, "interface_pae": 6.4, "binder_rmsd": 1.1 },
+      "expected": {
+        "bennett_ipae": true,
+        "self_consistency": true,
+        "bindcraft_composite": false,
+        "default": false
+      },
+      "expected_failed_filters": { "default": ["iptm"] }
+    },
+    {
+      "name": "confident monomer, dead interface: the case the composite set alone would wave through",
+      "scores": { "plddt": 94.0, "ptm": 0.81, "iptm": 0.66, "interface_pae": 18.7, "binder_rmsd": 0.9 },
+      "expected": {
+        "bennett_ipae": false,
+        "self_consistency": true,
+        "bindcraft_composite": true,
+        "default": false
+      },
+      "expected_failed_filters": { "default": ["interface_pae"] }
+    },
+    {
+      "name": "good interface, sequence does not fold back onto its own backbone",
+      "scores": { "plddt": 62.0, "ptm": 0.6, "iptm": 0.58, "interface_pae": 7.1, "binder_rmsd": 4.8 },
+      "expected": {
+        "bennett_ipae": true,
+        "self_consistency": false,
+        "bindcraft_composite": false,
+        "default": false
+      },
+      "expected_failed_filters": { "default": ["self_consistency_rmsd", "plddt"] }
+    },
+    {
+      "name": "fails everything",
+      "scores": { "plddt": 41.5, "ptm": 0.22, "iptm": 0.11, "interface_pae": 26.3, "binder_rmsd": 9.4 },
+      "expected": {
+        "bennett_ipae": false,
+        "self_consistency": false,
+        "bindcraft_composite": false,
+        "default": false
+      },
+      "expected_failed_filters": {
+        "default": ["interface_pae", "self_consistency_rmsd", "ptm", "iptm", "plddt"]
+      }
+    }
+  ]
+}
